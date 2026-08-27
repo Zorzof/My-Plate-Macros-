@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Your Plate</title>
+<meta name="theme-color" content="#F7F4EC" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Your Plate" />
+<style>
+  :root {
+    --ink: #23281F;
+    --cream: #F7F4EC;
+    --card: #FFFFFF;
+    --line: #E4DFD3;
+    --muted: #8A8477;
+    --cal: #B5651D;   --cal-track: #EFDFCB;
+    --pro: #C1666B;   --pro-track: #F0DBDC;
+    --carb: #3F7692;  --carb-track: #D9E6EC;
+    --fat: #D9A441;   --fat-track: #F3E7C9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--cream); color: var(--ink); }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  h1, h2 { font-family: ui-serif, Georgia, serif; margin: 0; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 20px 0; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+  .eyebrow { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  h1 { font-size: 26px; }
+  .icon-btn {
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--ink); font-size: 18px;
+  }
+  .rings-card {
+    background: var(--card); border-radius: 20px; padding: 22px 10px;
+    border: 1px solid var(--line); display: flex; justify-content: space-between; gap: 2px;
+  }
+  .ring-col { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .ring-label { font-family: ui-serif, Georgia, serif; font-size: 13px; letter-spacing: 0.2px; text-align: center; }
+  .ring-wrap { position: relative; width: 86px; height: 86px; }
+  .ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  .ring-val { font-size: 12px; color: var(--muted); text-align: center; }
+  .ring-val b { color: var(--ink); font-weight: 600; }
+  .remaining { margin-top: 12px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .btn-row { display: flex; gap: 10px; margin-top: 22px; }
+  button { font: inherit; }
+  .btn-primary {
+    flex: 1; padding: 15px; border-radius: 14px; border: none;
+    background: var(--ink); color: var(--cream); font-size: 15px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary:disabled { background: #B7AF9C; cursor: default; }
+  .btn-secondary {
+    flex: 1; padding: 15px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .status-line { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
+  .error-line { margin-top: 10px; font-size: 13px; color: var(--cal); text-align: center; line-height: 1.4; padding: 0 6px; }
+  .section { margin-top: 30px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .section-head h2 { font-size: 18px; }
+  .count { font-size: 12.5px; color: var(--muted); }
+  .empty { padding: 30px 4px; color: var(--muted); font-size: 14px; text-align: center; }
+  .meal-row { display: flex; gap: 14px; padding: 14px 4px; border-bottom: 1px solid var(--line); align-items: center; }
+  .meal-thumb { width: 54px; height: 54px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: #EDE8DB; }
+  .meal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-portion { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .meal-macros { font-size: 12.5px; margin-top: 4px; display: flex; gap: 10px; }
+  .meal-cals { text-align: right; flex-shrink: 0; }
+  .meal-cals b { font-size: 15px; display: block; }
+  .meal-cals span { font-size: 11px; color: var(--muted); }
+  .del-btn { background: none; border: none; cursor: pointer; color: var(--muted); padding: 6px; font-size: 16px; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(35,40,31,0.35);
+    display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+  }
+  .modal { background: var(--card); border-radius: 18px; padding: 28px; width: 100%; max-width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); max-height: 85vh; overflow-y: auto; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-head h2 { font-size: 20px; }
+  .modal-head button { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 20px; }
+  .field { margin-bottom: 16px; }
+  .field label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 15px; color: var(--ink); background: var(--cream);
+  }
+  .field small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .save-btn {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--ink); color: var(--cream); font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px;
+  }
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Tab bar */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
+    border-top: 1px solid var(--line); display: flex; justify-content: center; gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    font-size: 12.5px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 4px 22px; border-radius: 12px;
+  }
+  .tab-btn .tab-icon { font-size: 18px; }
+  .tab-btn.active { color: var(--ink); font-weight: 600; }
+
+  /* Stats view */
+  .period-row { display: flex; gap: 8px; margin-top: 4px; }
+  .period-btn {
+    flex: 1; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .period-btn.active { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+  .stat-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .stat-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .stat-card .label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .stat-card .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 12px; margin-top: 18px; }
+  .chart-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 2px; }
+  .bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--cal); }
+  .bar.under { background: var(--cal-track); }
+  .chart-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .macro-bars { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .macro-bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .macro-bar-label { width: 60px; flex-shrink: 0; color: var(--muted); }
+  .macro-bar-track { flex: 1; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .macro-bar-fill { height: 100%; border-radius: 999px; }
+  .macro-bar-val { width: 76px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="wrap" id="todayView">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="dateLabel">Today</div>
+      <h1>Your plate</h1>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+  </div>
+
+  <div class="rings-card" id="ringsCard"></div>
+
+  <div class="remaining" id="remainingLine"></div>
+
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" />
+  <input type="file" id="libraryInput" accept="image/*" style="display:none" />
+
+  <div class="btn-row">
+    <button class="btn-primary" id="takePhotoBtn">📷 Take photo</button>
+    <button class="btn-secondary" id="choosePhotoBtn">Choose photo</button>
+  </div>
+
+  <div class="status-line" id="statusLine" style="display:none">Reading your meal…</div>
+  <div class="error-line" id="errorLine" style="display:none"></div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Logged meals</h2>
+      <span class="count" id="mealCount">0</span>
+    </div>
+    <div id="mealsList"></div>
+  </div>
+</div>
+
+<div class="wrap" id="statsView" style="display:none">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Trends</div>
+      <h1>Statistics</h1>
+    </div>
+    <button class="icon-btn" id="settingsBtnStats" aria-label="Settings">⚙</button>
+  </div>
+
+  <div class="period-row" id="periodRow">
+    <button class="period-btn active" data-period="week">Week</button>
+    <button class="period-btn" data-period="month">Month</button>
+    <button class="period-btn" data-period="quarter">Quarter</button>
+    <button class="period-btn" data-period="year">Year</button>
+  </div>
+
+  <div class="stat-cards" id="statCards"></div>
+
+  <div class="chart-card">
+    <div class="chart-title" id="chartTitle">Calories per day</div>
+    <div class="chart-bars" id="chartBars"></div>
+    <div class="chart-axis" id="chartAxis"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Average macros vs. goal</div>
+    <div class="macro-bars" id="macroBars"></div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="tab-btn active" id="tabToday"><span class="tab-icon">📅</span>Today</button>
+  <button class="tab-btn" id="tabStats"><span class="tab-icon">📈</span>Stats</button>
+</div>
+
+<div class="modal-bg" id="goalsModal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button id="closeGoals">✕</button>
+    </div>
+    <div class="field">
+      <label>Calories (kcal)</label>
+      <input type="number" id="goalCalories" />
+    </div>
+    <div class="field">
+      <label>Protein (g)</label>
+      <input type="number" id="goalProtein" />
+    </div>
+    <div class="field">
+      <label>Carbs (g)</label>
+      <input type="number" id="goalCarbs" />
+    </div>
+    <div class="field">
+      <label>Fat (g)</label>
+      <input type="number" id="goalFat" />
+    </div>
+    <div class="field">
+      <label>OpenAI API key</label>
+      <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" />
+      <small>Stored only on this device, used to read your meal photos. Get a key at platform.openai.com. Your key never leaves this browser except to call OpenAI directly.</small>
+    </div>
+    <button class="save-btn" id="saveGoals">Save</button>
+  </div>
+</div>
+
+<script>
+const MACROS = [
+  { key: "calories", label: "Calories", unit: "", color: "var(--cal)", track: "var(--cal-track)" },
+  { key: "protein",  label: "Protein",  unit: "g", color: "var(--pro)", track: "var(--pro-track)" },
+  { key: "carbs",    label: "Carbs",    unit: "g", color: "var(--carb)", track: "var(--carb-track)" },
+  { key: "fat",      label: "Fat",      unit: "g", color: "var(--fat)", track: "var(--fat-track)" },
+];
+const DEFAULT_GOALS = { calories: 2000, protein: 150, carbs: 200, fat: 65 };
+const SUPPORTED_TYPES = ["image/jpeg","image/jpg","image/png","image/webp","image/gif"];
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+let goals = JSON.parse(localStorage.getItem("plate_goals") || "null") || DEFAULT_GOALS;
+let apiKey = localStorage.getItem("plate_api_key") || "";
+let meals = [];
+
+function loadHistory() { return JSON.parse(localStorage.getItem("plate_history") || "{}"); }
+function saveHistory(hist) { localStorage.setItem("plate_history", JSON.stringify(hist)); }
+
+// Roll today's totals into the permanent history log (overwrites today's entry each save)
+function updateHistoryForToday() {
+  const hist = loadHistory();
+  const t = meals.reduce((acc, m) => ({
+    calories: acc.calories + m.calories,
+    protein: acc.protein + m.protein,
+    carbs: acc.carbs + m.carbs,
+    fat: acc.fat + m.fat,
+    count: acc.count + 1,
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0, count: 0 });
+  hist[todayKey()] = t;
+  saveHistory(hist);
+}
+
+function loadMealsForToday() {
+  const storedDay = localStorage.getItem("plate_meals_day");
+  const today = todayKey();
+  if (storedDay === today) {
+    meals = JSON.parse(localStorage.getItem("plate_meals") || "[]");
+  } else {
+    meals = [];
+    localStorage.setItem("plate_meals_day", today);
+    localStorage.setItem("plate_meals", "[]");
+  }
+}
+function saveMeals() {
+  localStorage.setItem("plate_meals_day", todayKey());
+  localStorage.setItem("plate_meals", JSON.stringify(meals));
+  updateHistoryForToday();
+}
+function saveGoals() { localStorage.setItem("plate_goals", JSON.stringify(goals)); }
+function saveApiKey() { localStorage.setItem("plate_api_key", apiKey); }
+
+// check for midnight rollover while app stays open
+setInterval(() => {
+  const storedDay = localStorage.getItem("plate_meals_day");
+  if (storedDay !== todayKey()) { loadMealsForToday(); render(); }
+}, 60 * 1000);
+
+function totals() {
+  return meals.reduce((acc, m) => ({
+    calories: acc.calories + m.calories,
+    protein: acc.protein + m.protein,
+    carbs: acc.carbs + m.carbs,
+    fat: acc.fat + m.fat,
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
+function ringSVG(pct, color, track) {
+  const size = 86, stroke = 9;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(pct, 100));
+  const offset = c - (clamped / 100) * c;
+  return `<svg width="${size}" height="${size}" style="transform: rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+      stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+      style="transition: stroke-dashoffset .6s ease"/>
+  </svg>`;
+}
+
+function renderRings() {
+  const t = totals();
+  const card = document.getElementById("ringsCard");
+  card.innerHTML = MACROS.map(m => {
+    const goal = goals[m.key] || 1;
+    const val = t[m.key];
+    const pct = Math.round((val / goal) * 100);
+    return `<div class="ring-col">
+      <div class="ring-label">${m.label}</div>
+      <div class="ring-wrap">
+        ${ringSVG(pct, m.color, m.track)}
+        <div class="ring-pct" style="color:${pct>100?m.color:"var(--ink)"}">${pct}%</div>
+      </div>
+      <div class="ring-val"><b>${Math.round(val)}</b> / ${Math.round(goal)}${m.unit}</div>
+    </div>`;
+  }).join("");
+
+  const t2 = totals();
+  const remain = goals.calories - t2.calories;
+  document.getElementById("remainingLine").innerHTML = remain > 0
+    ? `🔥 ${Math.round(remain)} kcal left today`
+    : `🔥 ${Math.round(-remain)} kcal over target`;
+}
+
+function renderMeals() {
+  document.getElementById("mealCount").textContent = meals.length;
+  const list = document.getElementById("mealsList");
+  if (meals.length === 0) {
+    list.innerHTML = `<div class="empty">Nothing logged yet. Snap a photo of your next meal to get started.</div>`;
+    return;
+  }
+  list.innerHTML = meals.map(m => `
+    <div class="meal-row">
+      <div class="meal-thumb">${m.imageDataUrl ? `<img src="${m.imageDataUrl}" alt="${m.name}"/>` : ""}</div>
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-portion">${m.portion || ""}</div>
+        <div class="meal-macros">
+          <span style="color:var(--pro)">P ${Math.round(m.protein)}g</span>
+          <span style="color:var(--carb)">C ${Math.round(m.carbs)}g</span>
+          <span style="color:var(--fat)">F ${Math.round(m.fat)}g</span>
+        </div>
+      </div>
+      <div class="meal-cals"><b>${Math.round(m.calories)}</b><span>kcal</span></div>
+      <button class="del-btn" data-id="${m.id}">🗑</button>
+    </div>
+  `).join("");
+  list.querySelectorAll(".del-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      meals = meals.filter(m => m.id !== btn.dataset.id);
+      saveMeals(); render();
+    });
+  });
+}
+
+function render() {
+  document.getElementById("dateLabel").textContent =
+    new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  renderRings();
+  renderMeals();
+}
+
+// ---------- Stats ----------
+let currentPeriod = "week";
+const PERIODS = {
+  week:    { days: 7,   bucket: "day",   label: "Last 7 days" },
+  month:   { days: 30,  bucket: "day",   label: "Last 30 days" },
+  quarter: { days: 91,  bucket: "week",  label: "Last 13 weeks" },
+  year:    { days: 365, bucket: "month", label: "Last 12 months" },
+};
+
+function dateKeyFromOffset(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() - offsetDays);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+function buildSeries(period) {
+  const cfg = PERIODS[period];
+  const hist = loadHistory();
+  const dayEntries = [];
+  for (let i = cfg.days - 1; i >= 0; i--) {
+    const key = dateKeyFromOffset(i);
+    const d = hist[key] || { calories: 0, protein: 0, carbs: 0, fat: 0, count: 0 };
+    dayEntries.push({ key, ...d });
+  }
+
+  if (cfg.bucket === "day") return dayEntries;
+
+  if (cfg.bucket === "week") {
+    const buckets = [];
+    for (let i = 0; i < dayEntries.length; i += 7) {
+      const chunk = dayEntries.slice(i, i + 7);
+      buckets.push(sumBucket(chunk));
+    }
+    return buckets;
+  }
+
+  if (cfg.bucket === "month") {
+    const byMonth = {};
+    dayEntries.forEach(e => {
+      const m = e.key.slice(0, 7); // YYYY-MM
+      if (!byMonth[m]) byMonth[m] = [];
+      byMonth[m].push(e);
+    });
+    return Object.keys(byMonth).sort().map(m => sumBucket(byMonth[m], m));
+  }
+}
+
+function sumBucket(chunk, label) {
+  const loggedDays = chunk.filter(d => d.count > 0).length;
+  const totals = chunk.reduce((acc, d) => ({
+    calories: acc.calories + d.calories,
+    protein: acc.protein + d.protein,
+    carbs: acc.carbs + d.carbs,
+    fat: acc.fat + d.fat,
+    count: acc.count + d.count,
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0, count: 0 });
+  const divisor = Math.max(1, chunk.length);
+  return {
+    key: label || chunk[0].key,
+    calories: totals.calories / divisor,
+    protein: totals.protein / divisor,
+    carbs: totals.carbs / divisor,
+    fat: totals.fat / divisor,
+    count: totals.count,
+    loggedDays,
+  };
+}
+
+function renderStats() {
+  const series = buildSeries(currentPeriod);
+  const loggedDays = series.filter(d => (d.count || 0) > 0).length;
+  const activeDivisor = Math.max(1, loggedDays);
+
+  const avg = series.reduce((acc, d) => ({
+    calories: acc.calories + d.calories,
+    protein: acc.protein + d.protein,
+    carbs: acc.carbs + d.carbs,
+    fat: acc.fat + d.fat,
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+  // For week/month (daily buckets), average only over days actually logged.
+  // For week/month/quarter/year bucket values are already per-day averages within each bucket,
+  // so average across buckets that have data.
+  const loggedBuckets = series.filter(d => (d.count || 0) > 0);
+  const n = Math.max(1, loggedBuckets.length);
+  const avgCal = loggedBuckets.reduce((s,d)=>s+d.calories,0) / n;
+  const avgPro = loggedBuckets.reduce((s,d)=>s+d.protein,0) / n;
+  const avgCarb = loggedBuckets.reduce((s,d)=>s+d.carbs,0) / n;
+  const avgFat = loggedBuckets.reduce((s,d)=>s+d.fat,0) / n;
+  const totalMealsLogged = series.reduce((s,d)=>s+(d.count||0), 0);
+
+  document.getElementById("statCards").innerHTML = `
+    <div class="stat-card">
+      <div class="label">Avg calories/day</div>
+      <div class="value">${Math.round(avgCal)}</div>
+      <div class="sub">goal ${goals.calories} kcal</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Days logged</div>
+      <div class="value">${loggedDays}</div>
+      <div class="sub">of ${series.length} ${PERIODS[currentPeriod].bucket === "day" ? "days" : PERIODS[currentPeriod].bucket + "s"}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Meals logged</div>
+      <div class="value">${totalMealsLogged}</div>
+      <div class="sub">${PERIODS[currentPeriod].label.toLowerCase()}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Avg protein/day</div>
+      <div class="value">${Math.round(avgPro)}g</div>
+      <div class="sub">goal ${goals.protein}g</div>
+    </div>
+  `;
+
+  document.getElementById("chartTitle").textContent =
+    (PERIODS[currentPeriod].bucket === "day" ? "Calories per day — " : "Avg calories per day — ") + PERIODS[currentPeriod].label;
+
+  const maxVal = Math.max(goals.calories, ...series.map(d => d.calories), 1);
+  document.getElementById("chartBars").innerHTML = series.map(d => {
+    const h = Math.max(2, Math.round((d.calories / maxVal) * 120));
+    const under = d.calories > 0 && d.calories <= goals.calories;
+    return `<div class="bar-col" title="${d.key}: ${Math.round(d.calories)} kcal">
+      <div class="bar ${under ? "under" : ""}" style="height:${h}px"></div>
+    </div>`;
+  }).join("");
+
+  const axisStep = Math.max(1, Math.floor(series.length / 5));
+  const axisLabels = series.filter((_, i) => i % axisStep === 0 || i === series.length - 1);
+  document.getElementById("chartAxis").innerHTML = axisLabels.map(d => {
+    let label = d.key;
+    if (PERIODS[currentPeriod].bucket === "day") {
+      const dt = new Date(d.key + "T00:00:00");
+      label = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    } else if (PERIODS[currentPeriod].bucket === "month") {
+      const dt = new Date(d.key + "-01T00:00:00");
+      label = dt.toLocaleDateString(undefined, { month: "short" });
+    } else {
+      const dt = new Date(d.key + "T00:00:00");
+      label = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+    return `<span>${label}</span>`;
+  }).join("");
+
+  const macroRows = [
+    { label: "Protein", val: avgPro, goal: goals.protein, color: "var(--pro)" },
+    { label: "Carbs", val: avgCarb, goal: goals.carbs, color: "var(--carb)" },
+    { label: "Fat", val: avgFat, goal: goals.fat, color: "var(--fat)" },
+  ];
+  document.getElementById("macroBars").innerHTML = macroRows.map(r => {
+    const pct = Math.min(100, Math.round((r.val / Math.max(1, r.goal)) * 100));
+    return `<div class="macro-bar-row">
+      <div class="macro-bar-label">${r.label}</div>
+      <div class="macro-bar-track"><div class="macro-bar-fill" style="width:${pct}%; background:${r.color}"></div></div>
+      <div class="macro-bar-val">${Math.round(r.val)}g / ${r.goal}g</div>
+    </div>`;
+  }).join("");
+}
+
+document.querySelectorAll(".period-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".period-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPeriod = btn.dataset.period;
+    renderStats();
+  });
+});
+
+function showView(view) {
+  document.getElementById("todayView").style.display = view === "today" ? "block" : "none";
+  document.getElementById("statsView").style.display = view === "stats" ? "block" : "none";
+  document.getElementById("tabToday").classList.toggle("active", view === "today");
+  document.getElementById("tabStats").classList.toggle("active", view === "stats");
+  if (view === "stats") renderStats();
+}
+document.getElementById("tabToday").addEventListener("click", () => showView("today"));
+document.getElementById("tabStats").addEventListener("click", () => showView("stats"));
+document.getElementById("settingsBtnStats").addEventListener("click", () => document.getElementById("settingsBtn").click());
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type || !file.type.startsWith("image/")) {
+      reject(new Error("That doesn't look like an image file.")); return;
+    }
+    if (!SUPPORTED_TYPES.includes(file.type)) {
+      reject(new Error(`This photo format (${file.type}) isn't supported — try a JPG or PNG. On iPhone: Settings > Camera > Formats > Most Compatible.`));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result.split(",")[1];
+      if (!base64) { reject(new Error("Could not read that image.")); return; }
+      resolve({ base64, mediaType: file.type });
+    };
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function analyzeMealPhoto(base64, mediaType) {
+  if (!apiKey) {
+    throw new Error("Add your OpenAI API key in Settings (⚙) first.");
+  }
+  const prompt = "Identify the food in this photo and estimate its nutrition, considering portion size from what's visible. Respond with ONLY a raw JSON object, no markdown fences, no preamble, in exactly this shape: " +
+    '{"name": "short food name", "portion": "estimated portion, e.g. 1 bowl / 250 g", "calories": number, "protein": number, "carbs": number, "fat": number, "confidence": "low"|"medium"|"high"} ' +
+    "Numbers are grams for protein/carbs/fat and kcal for calories, as plain numbers with no units attached.";
+
+  let response;
+  try {
+    response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        max_tokens: 500,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: `data:${mediaType};base64,${base64}` } },
+          ],
+        }],
+      }),
+    });
+  } catch (networkErr) {
+    throw new Error("Network error reaching OpenAI: " + networkErr.message);
+  }
+
+  if (!response.ok) {
+    let detail = "";
+    try { const b = await response.json(); detail = b?.error?.message ? `: ${b.error.message}` : ""; } catch (e) {}
+    if (response.status === 0 || detail.toLowerCase().includes("cors")) {
+      throw new Error("Blocked by the browser (CORS). OpenAI's API may need to be called through a small relay server rather than directly from the browser — see the README.");
+    }
+    throw new Error(`Analysis request failed (${response.status})${detail}`);
+  }
+
+  const data = await response.json();
+  const raw = data?.choices?.[0]?.message?.content;
+  if (!raw) throw new Error("No response from analysis.");
+  let cleaned = raw.replace(/```json|```/g, "").trim();
+  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
+  if (start !== -1 && end !== -1 && end > start) cleaned = cleaned.slice(start, end + 1);
+  let parsed;
+  try { parsed = JSON.parse(cleaned); }
+  catch (e) { throw new Error("Couldn't read that estimate back — try another photo with the food clearly visible."); }
+
+  return {
+    name: parsed.name || "Unidentified meal",
+    portion: parsed.portion || "",
+    calories: Number(parsed.calories) || 0,
+    protein: Number(parsed.protein) || 0,
+    carbs: Number(parsed.carbs) || 0,
+    fat: Number(parsed.fat) || 0,
+  };
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  const statusLine = document.getElementById("statusLine");
+  const errorLine = document.getElementById("errorLine");
+  const takeBtn = document.getElementById("takePhotoBtn");
+  const chooseBtn = document.getElementById("choosePhotoBtn");
+  errorLine.style.display = "none";
+  statusLine.style.display = "block";
+  takeBtn.disabled = true; chooseBtn.disabled = true;
+
+  try {
+    const { base64, mediaType } = await fileToBase64(file);
+    const dataUrl = `data:${mediaType};base64,${base64}`;
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("This is taking too long — check your connection and try again.")), 30000));
+    const result = await Promise.race([analyzeMealPhoto(base64, mediaType), timeout]);
+    meals = [{ id: uid(), imageDataUrl: dataUrl, ...result, addedAt: Date.now() }, ...meals];
+    saveMeals();
+    render();
+  } catch (e) {
+    errorLine.textContent = (e && e.message) || "Couldn't analyze that photo. Try again.";
+    errorLine.style.display = "block";
+  } finally {
+    statusLine.style.display = "none";
+    takeBtn.disabled = false; chooseBtn.disabled = false;
+  }
+}
+
+document.getElementById("takePhotoBtn").addEventListener("click", () => document.getElementById("cameraInput").click());
+document.getElementById("choosePhotoBtn").addEventListener("click", () => document.getElementById("libraryInput").click());
+document.getElementById("cameraInput").addEventListener("change", e => { handleFile(e.target.files[0]); e.target.value = ""; });
+document.getElementById("libraryInput").addEventListener("change", e => { handleFile(e.target.files[0]); e.target.value = ""; });
+
+const goalsModal = document.getElementById("goalsModal");
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  document.getElementById("goalCalories").value = goals.calories;
+  document.getElementById("goalProtein").value = goals.protein;
+  document.getElementById("goalCarbs").value = goals.carbs;
+  document.getElementById("goalFat").value = goals.fat;
+  document.getElementById("apiKey").value = apiKey;
+  goalsModal.style.display = "flex";
+});
+document.getElementById("closeGoals").addEventListener("click", () => goalsModal.style.display = "none");
+goalsModal.addEventListener("click", (e) => { if (e.target === goalsModal) goalsModal.style.display = "none"; });
+document.getElementById("saveGoals").addEventListener("click", () => {
+  goals = {
+    calories: Number(document.getElementById("goalCalories").value) || 0,
+    protein: Number(document.getElementById("goalProtein").value) || 0,
+    carbs: Number(document.getElementById("goalCarbs").value) || 0,
+    fat: Number(document.getElementById("goalFat").value) || 0,
+  };
+  apiKey = document.getElementById("apiKey").value.trim();
+  saveGoals(); saveApiKey();
+  goalsModal.style.display = "none";
+  render();
+});
+
+loadMealsForToday();
+updateHistoryForToday();
+render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
